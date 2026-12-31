@@ -1,0 +1,290 @@
+﻿紫夜安可 · 爱上它的理由 × 李诗雅 —— 动态光标安装器使用说明
+版本：安装器 v1.0.0  ·  主题：爱上它的理由 · 李诗雅
+======================================================================
+
+一、这是什么
+----------------------------------------------------------------------
+一套 17 款 .ani 动画光标（紫夜安可 × 李诗雅 同人主题），可一键安装到当前
+Windows 用户，无需管理员权限、无需联网。安装后立即生效，并可在
+「控制面板 → 鼠标 → 指针」中看到方案「爱上它的理由 · 李诗雅」。
+
+  方案名称：爱上它的理由 · 李诗雅
+  安装位置：%LOCALAPPDATA%\LiShiya_Starlight_Encore\
+            光标文件在其下 Cursors\ 子目录，备份为 backup.json
+  写入范围：仅 HKCU\Control Panel\Cursors 与当前用户本地目录
+            （不写 HKLM、不修改系统文件、不联网）
+
+
+二、文件清单（包根目录）
+----------------------------------------------------------------------
+  李诗雅光标_一键安装.exe   图形化安装器（推荐，双击即可）
+  一键安装.cmd              命令行/无界面安装（双击即可；PowerShell 引擎内嵌在 cmd 中）
+  一键卸载.cmd              一键恢复安装前光标并清理
+  安装器说明.txt            本说明
+  使用说明.md               完整中文使用说明（含 17 款对照表、预览与分享方式）
+  分享与授权说明.txt         免费原样分享的边界、版权与授权状态说明
+  光标\                     17 个 .ani 源素材（安装时读取）
+  预览素材\                 主视觉与预览图（仅界面展示用，不影响安装）
+      主视觉.png            GUI 左侧主视觉（运行时读取；缺失则显示内置占位海报）
+      静态图\*.png          GUI 下方「光标图鉴」7 款示意图（缺失则显示文字列表）
+      动态预览\ 立绘\ 网页光标\  其他预览素材（网页/说明用，安装器不读取）
+  宣传素材\                 新宣传图、17 款光标 GIF/WebP 动图与发布文案（不参与安装）
+
+  注意：请保持 exe / cmd 与「光标」文件夹在同一目录，不要单独移动安装器；
+        缺少「预览素材」不影响安装与卸载，只是界面改用内置占位图。
+
+
+三、安装（两种方式，效果相同）
+----------------------------------------------------------------------
+  方式 A（推荐）：双击「李诗雅光标_一键安装.exe」
+      → 点击主按钮「一键安装并应用」
+      → 顶部出现「★ 安装成功 · 光标已立即生效」，状态卡变为「已安装并生效」。
+      → 无需管理员、无需重启、无需登录。
+
+  方式 B：双击「一键安装.cmd」
+      → 窗口显示逐步中文进度与结果，结束后按任意键关闭。
+      → 自动化/脚本调用：在末尾加参数 /nopause（不暂停）：
+          一键安装.cmd /nopause
+      → exe 也支持命令行：李诗雅光标_一键安装.exe --install --silent
+
+  安装过程做了什么：
+    1) 校验「光标」中 17 个 .ani 素材（RIFF/ACON 头、非空）；
+    2) 复制 17 个文件到 %LOCALAPPDATA%\LiShiya_Starlight_Encore\Cursors\；
+    3) 首次安装、或当前活动方案不是本主题时，先把当前光标设置完整备份到
+       backup.json（时间、原方案名、17 个光标值及其类型、Scheme Source、
+       安装前全部 Schemes）；若当前已是本主题，则保留原始备份不覆盖；
+    4) 写入注册表：
+         HKCU\Control Panel\Cursors
+             Arrow=…\Cursors\Normal.ani       Help=…\Cursors\Help.ani
+             AppStarting=…\Cursors\Working.ani Wait=…\Cursors\Busy.ani
+             Crosshair=…\Cursors\Precision.ani IBeam=…\Cursors\Text.ani
+             NWPen=…\Cursors\HandWriting.ani   No=…\Cursors\Unavailable.ani
+             SizeNS=…\Cursors\Vertical.ani     SizeWE=…\Cursors\Horizontal.ani
+             SizeNWSE=…\Cursors\Diagonal1.ani  SizeNESW=…\Cursors\Diagonal2.ani
+             SizeAll=…\Cursors\Move.ani        UpArrow=…\Cursors\Alternate.ani
+             Hand=…\Cursors\Link.ani           Pin=…\Cursors\Pin.ani
+             Person=…\Cursors\Person.ani
+             （以上均为安装目录下绝对路径，REG_SZ）
+             (默认) = 爱上它的理由 · 李诗雅         （REG_SZ）
+             Scheme Source = 1                      （DWORD）
+         HKCU\Control Panel\Cursors\Schemes
+             "爱上它的理由 · 李诗雅" = 上述 17 个绝对路径，按 Arrow→…→Person
+             顺序用英文逗号连接、逗号后无空格（REG_SZ）
+    5) 立即生效：调用 SystemParametersInfo(SPI_SETCURSORS, 0, 0, 3)，
+       并广播 WM_SETTINGCHANGE("Control Panel\Cursors")。
+
+  关于「立即生效」的兼容处理（重要）：
+     在部分 Windows 会话/进程上下文中，flags=3（含 SPIF_UPDATEINIFILE）会
+     返回失败（本机实测 Win32 错误码 6）。因为注册表已由安装器自行写入，
+     不需要 UPDATEINIFILE，安装器会自动依次回退尝试：
+         flags=3 → flags=2（仅广播方式刷新）→ flags=0（仅重载方式刷新）。
+     只要 flags=2 或 flags=0 成功，就视为“已立即生效”，仍显示成功并以
+     退出码 0 结束（不会误报失败）。只有 3/2/0 全部失败才提示注销/重新
+     应用，并以退出码 2 结束。
+     若系统把鼠标指针更新推迟到下一次移动/焦点变化，属于 Windows 正常
+     行为，稍等片刻或移动鼠标即可看到新光标。
+
+  重复安装：完全幂等。当前已是本主题时，不会覆盖首次安装前的备份，
+            也不会破坏其他光标方案。
+
+
+四、恢复安装前光标 / 卸载
+----------------------------------------------------------------------
+  方式 A：在安装器中点击次按钮「恢复安装前光标/卸载」，核对弹窗说明后确认。
+  方式 B：双击「一键卸载.cmd」（脚本用 /nopause 可免暂停）；
+          或 李诗雅光标_一键安装.exe --uninstall --silent。
+
+  卸载规则：
+    1) 当前活动方案仍是本主题时：恢复 backup.json 中安装前的光标设置
+       （原方案名、17 个光标值及原 REG_SZ/REG_EXPAND_SZ/DWORD 类型、
+       Scheme Source、原 Schemes 条目），并移除本主题的 Schemes 条目。
+       恢复前会校验原方案的光标文件是否仍存在：
+         · 备份不存在 / 备份损坏 / 原方案文件已缺失 → 回退到 Windows 默认
+           （Aero）光标方案，并在结果中说明原因；
+         · 恢复成功 → 状态卡回到「尚未安装」，原方案重新生效。
+    2) 你已切换到其他光标方案时：完整保留当前方案（不改动 Cursors 值），
+       仅移除本主题的 Schemes 条目、安装文件与备份。
+    3) 之后清理本主题的 Cursors 文件、backup.json 与空安装目录。
+    4) 全程幂等：重复运行卸载安全；没有安装记录时提示「无需卸载」且不做
+       任何改动。
+    5) 安装器启动或重新激活时会自动刷新状态，所以如果你刚在控制面板切换
+       过方案，再切回安装器即可看到最新状态。
+
+  卸载后恢复的“Windows 默认方案”说明：
+     回退时写入与全新 Windows 用户配置一致的值（Arrow/Help/AppStarting/
+     Wait/NWPen/No/SizeNS/SizeWE/SizeNWSE/SizeNESW/SizeAll/UpArrow/Hand 指向
+     %SystemRoot%\cursors\aero_*，Crosshair/IBeam/Pin/Person 留空），
+     (默认) = @main.cpl,-1020，Scheme Source = 2。不会删除其他自定义方案。
+
+
+五、备份 backup.json 说明
+----------------------------------------------------------------------
+  位置：%LOCALAPPDATA%\LiShiya_Starlight_Encore\backup.json（UTF-8，无 BOM）
+  格式：JSON，schemaVersion = 1
+  字段：
+    savedAt            备份时间（ISO 8601，带时区，如 2026-12-30T22:30:55+08:00）
+    originalScheme     安装前活动方案名（自定义方案名；未设置时为 ""）
+    installDir         安装目录
+    cursorValueMode    absolute（默认）或 relative（实验模式）
+    cursors.defaultValue    安装前 Cursors 的 (默认) 值：present/value/kind
+    cursors.schemeSource    安装前 Scheme Source：present/value/kind
+    cursors.values          17 个光标角色各自的 present/value/kind（保留原类型）
+    schemes                 安装前 Schemes 键内全部方案条目快照（name → value/kind）
+  说明：恢复时只还原原方案名对应的 Schemes 条目并移除本主题条目，不会用
+        快照覆盖你后来新建的其他方案。备份与恢复支持跨引擎（cmd/PowerShell
+        与 exe/C# 生成的 backup.json 可互相识别）。
+
+
+六、与通用规格的一处必要差异（重要）
+----------------------------------------------------------------------
+  通用规格曾要求 HKCU\Control Panel\Cursors 的 17 个值只写裸文件名
+  （如 Arrow=Normal.ani），仅 Schemes 写绝对路径。经实测：
+    · Windows 的 SPI_SETCURSORS 会逐个读取 Cursors 值并调用
+      LoadCursorFromFile；裸文件名按“调用进程当前工作目录”解析，不会去
+      查 Schemes。安装瞬间若不巧工作目录不对就不生效，重启/重新登录后
+      也会失效；
+    · 系统中还可能存在其他主题遗留的同名光标文件；若工作目录恰为某个
+      含同名文件的目录，裸文件名可能加载成错误主题。
+  因此经项目负责人确认，本安装器默认把 Cursors 的 17 个值写成安装目录下
+  对应文件的绝对路径（Schemes 仍按规格写绝对路径、逗号连接无空格）。
+  这样立即生效，并且注销/重启后依然生效。
+  仅用于对比测试的隐藏开关：
+    · exe：--relative-values
+    · cmd 引擎环境变量：LISHIYA_RELATIVE_VALUES=1
+  该实验模式会把 Cursors 值写成裸文件名，日常使用请勿开启。
+
+
+七、环境与兼容性
+----------------------------------------------------------------------
+  · Windows 10 / Windows 11（64 位）；.NET Framework 4.x（Win10 自带）。
+  · cmd 路径使用系统自带的 Windows PowerShell 5.1（-ExecutionPolicy Bypass，
+    不修改系统执行策略）；若 PowerShell 不可用，cmd 会自动回退调用同目录
+    exe 的命令行模式；两者都缺失时给出明确错误。
+  · 无需管理员权限、无需安装其他软件、不联网、不写计划任务/启动项。
+  · 路径含中文、空格、&、括号，以及从 UNC 共享（\\server\share\…）直接
+    运行均已实测通过；运行时会先把素材复制到本地用户目录，安装完成后不再
+    依赖源路径。
+  · 适用系统方案与自定义方案；还原时保留原光标值类型（REG_SZ /
+    REG_EXPAND_SZ / DWORD），第三方自定义动态光标方案可精确还原。
+  · 高 DPI：exe 按系统 DPI 自适应布局（125% 下已实测）。
+
+
+八、常见问题
+----------------------------------------------------------------------
+  Q1：点了安装，状态卡已变成「已安装并生效」，但鼠标样子没变？
+  A ：先移动一下鼠标（或把鼠标移到桌面/其他窗口空白处）；Windows 会把
+      光标刷新推迟到下一次光标更新。若界面提示“立即生效失败”，说明
+      flags=3/2/0 全部失败：请注销后重新登录，或打开「控制面板 → 鼠标 →
+      指针」点应用（注册表和文件已经写好，不会丢）。日志在
+      %TEMP%\LiShiyaCursorInstaller.log。
+
+  Q2：提示“未找到光标素材文件夹”？
+  A ：请把 exe/cmd 放回包根目录，与「光标」文件夹同级；不要只复制 exe。
+
+  Q3：提示“光标素材不完整或损坏”？
+  A ：「光标」目录需包含 17 个文件：Normal、Help、Working、Busy、Precision、
+      Text、HandWriting、Unavailable、Vertical、Horizontal、Diagonal1、
+      Diagonal2、Move、Alternate、Link、Pin、Person（扩展名 .ani）。
+      提示会列出缺少或不合法的文件；请重新获取完整包。
+
+  Q4：会不会覆盖我原来的光标方案？
+  A ：不会。首次安装会备份安装前方案；卸载时若仍在本主题则恢复。
+      注意规则：如果你在安装本主题后手动切到别的方案，然后再次运行安装
+      器，备份会更新为“这次安装前正在使用的那个方案”（规格要求）；若此时
+      当前已是本主题，则不会覆盖原备份。卸载若发现你已切换到其他方案，
+      会保留当前方案，只清理本主题内容。
+
+  Q5：卸载后备份没了，还能回到更早的方案吗？
+  A ：不能自动回到更早方案：backup.json 随卸载一起清理。卸载恢复的是
+      “最近一次安装本主题之前”的方案；需要保留更早状态请自行导出注册表。
+
+  Q6：杀毒软件/SmartScreen 提示未知发布者？
+  A ：安装器为本地编译的未签名 .NET 小工具，不联网、只写当前用户；如被
+      拦截请确认文件来自本包。也可改用「一键安装.cmd」（内嵌 PowerShell
+      引擎，与应用 exe 走同一套逻辑）。
+
+  Q7：我想手动彻底清理？
+  A ：正常卸载已删除干净。如确需手动处理，请先确认当前未使用本主题，再
+      删除 %LOCALAPPDATA%\LiShiya_Starlight_Encore\ 目录，以及
+      HKCU\Control Panel\Cursors\Schemes 下的「爱上它的理由 · 李诗雅」值，
+      并在「控制面板 → 鼠标 → 指针」中切回其他方案。
+
+  Q8：界面左侧/下方图片没显示？
+  A ：界面会在运行时读取 预览素材\主视觉.png 与 预览素材\静态图\*.png；
+      这些预览素材不影响安装功能。缺失时左侧显示内置星空占位海报、下方
+      显示文字特性列表。
+
+  Q9：显示“测试模式”是怎么回事？
+  A ：只有用 --test-root 等测试参数（或测试环境变量）启动时才会出现。
+      测试模式只写 HKCU\Software\LiShiyaCursorInstallerTest\<名称>，跳过
+      真实光标 API，不会影响你的桌面；正常双击不会有该徽标。
+
+
+九、命令行参数（exe）
+----------------------------------------------------------------------
+  李诗雅光标_一键安装.exe                打开图形化安装器（推荐）
+  李诗雅光标_一键安装.exe --install      命令行安装并立即应用
+  李诗雅光标_一键安装.exe --uninstall    命令行恢复安装前光标/卸载
+  李诗雅光标_一键安装.exe --status       查看当前状态
+  李诗雅光标_一键安装.exe --status --json  机器可读状态（JSON）
+  李诗雅光标_一键安装.exe --version / --help
+  通用选项：
+    --source-dir <目录>   包含「光标」与「预览素材」的包根（默认：exe 所在目录）
+    --silent              非交互模式（命令行下默认即非交互）
+    --no-pause            兼容参数（不暂停）
+  退出码：0 成功（含 SPI 回退成功）；1 失败；2 已完成但需留意
+          （SPI flags=3/2/0 全部失败，或部分占用文件未能清理）。
+
+  cmd 包装：
+    一键安装.cmd [/nopause]      默认结束暂停，便于双击查看结果
+    一键卸载.cmd [/nopause]
+
+  测试/验收参数（会写入测试键，不碰真实光标；正常使用请勿添加）：
+    --test-root <名称>    改写 HKCU\Software\LiShiyaCursorInstallerTest\<名称>
+    --install-dir <目录>  测试模式安装目录（必须同时指定 --test-root）
+    --relative-values     实验：Cursors 值写裸文件名（仅对比测试）
+    环境变量（cmd 与 exe 引擎共用）：
+      LISHIYA_TEST_ROOT / LISHIYA_TEST_INSTALL_DIR / LISHIYA_RELATIVE_VALUES=1
+      LISHIYA_TEST_SPI_FAIL=3 或 3,2 或 3,2,0
+          仅在测试模式下生效：模拟对应 flags 的 SPI 失败（不调用真实 API），
+          用于自动化验证回退逻辑。
+    其他辅助环境变量：LISHIYA_UI_DEBUG 已移除，调试请看日志与自动化测试。
+
+
+十、源码、构建与自动化验证（开发者）
+----------------------------------------------------------------------
+  源码目录：source\installer\
+      LiShiyaCursorEngine.ps1      PowerShell 安装引擎（内嵌进两个 cmd）
+      cmd\*.template.cmd.txt       cmd 启动器模板（ASCII 头 + 内嵌 PS 引擎）
+      cs\*.cs                      C# 安装引擎、WinForms 界面、主题对话框、JSON
+      app.manifest                 普通权限（asInvoker）、DPI aware、Win10 支持
+      assets\app.ico               应用图标（由 make_icon.py 生成）
+      安装器说明.txt               本文档源文件（构建时复制到包根）
+  构建与测试：tools\installer_build\
+      build.py                     一键构建 cmd + exe + 说明；--require-assets 做素材门禁
+      make_icon.py                 生成图标（Pillow）
+      normalize.py                 把源码规范为 UTF-8 BOM + CRLF
+      tests\                       自动化测试（见下）
+  常用命令（在仓库根执行；Python 可用运行时自带解释器）：
+      python tools\installer_build\build.py
+      python tools\installer_build\build.py --require-assets
+      python tools\installer_build\tests\test_ps.py        cmd+PowerShell 场景（17 项）
+      python tools\installer_build\tests\test_exe.py       exe 命令行场景（17 项）
+      python tools\installer_build\tests\test_cross.py     跨引擎/回退/状态（8 项）
+      python tools\installer_build\tests\test_real_dryrun.py cmd|exe   真素材+真状态镜像干跑
+      python tools\installer_build\tests\test_unc.py       UNC 路径（临时 SMB 共享）
+      python tools\installer_build\tests\gui_prepare.py    准备 GUI 测试夹具（测试键 guitest）
+  说明：exe 不内嵌光标或预览素材，素材均在运行时从同目录读取；修改素材后
+        无需重编译。修改源码后重新执行 build.py 即可。
+  自动化测试全部使用 HKCU\Software\LiShiyaCursorInstallerTest\<run> 测试键与
+  临时目录，并在结束时核对真实 HKCU\Control Panel\Cursors 未被测试改动。
+
+
+十一、版权与声明
+----------------------------------------------------------------------
+  本主题为「紫夜安可 · 爱上它的理由 × 李诗雅」非官方同人二创，已获导演
+  同人分享同意（2026-12-31，B 站私信回复「同人行为可以」）；仅作纯免费、
+  非商业同人分享，禁止商用、不变现、标明版权、禁止倒卖。欢迎免费、原样分享
+  完整压缩包，详见《分享与授权说明.txt》。商用需另行取得授权并付费。
+  原作《爱上她的理由》角色及相关作品版权归原作方所有。
+  主题绘制与脚本素材由本项目制作，不含官方素材；安装器不收集、不上传任何数据。
